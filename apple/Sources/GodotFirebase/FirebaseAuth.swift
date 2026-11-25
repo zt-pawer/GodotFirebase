@@ -1,5 +1,9 @@
 @preconcurrency import SwiftGodotRuntime
 import Foundation
+import StoreKit
+#if os(iOS)
+import UIKit
+#endif
 import FirebaseCore
 import FirebaseAuth
 
@@ -15,22 +19,87 @@ class GodotFirebaseAuth: Object, @unchecked Sendable {
     @Signal var custom_token_sign_in_failed: SignalWithArguments<String>
     @Signal var id_token_success: SignalWithArguments<String>
     @Signal var id_token_failed: SignalWithArguments<String>
+    @Signal var environment_resolved: SignalWithArguments<String>
+    @Signal var environment_failed: SignalWithArguments<String>
+    @Signal var manage_subscriptions_failed: SignalWithArguments<String>
 
     private var _isConfigured = false
 
     @Callable
     func configure() {
-        guard !_isConfigured else { return }
+        _ = configureWithPlist(plistName: "GoogleService-Info")
+    }
+
+    @Callable
+    func configureWithPlist(plistName: String) -> Bool {
+        guard !_isConfigured else { return true }
+        let name = plistName.isEmpty ? "GoogleService-Info" : plistName
         let mainBundle = Bundle.main
         let frameworkBundle = Bundle(for: GodotFirebaseAuth.self)
-        let plistPath = mainBundle.path(forResource: "GoogleService-Info", ofType: "plist")
-                     ?? frameworkBundle.path(forResource: "GoogleService-Info", ofType: "plist")
-        if let plistPath, let options = FirebaseOptions(contentsOfFile: plistPath) {
-            FirebaseApp.configure(options: options)
-        } else {
-            FirebaseApp.configure()
+        let plistPath = mainBundle.path(forResource: name, ofType: "plist")
+                     ?? frameworkBundle.path(forResource: name, ofType: "plist")
+        guard let plistPath, let options = FirebaseOptions(contentsOfFile: plistPath) else {
+            // Never silently fall back to the default GoogleService-Info.plist when an
+            // explicit non-default plist (e.g. GoogleService-Info-dev) was requested.
+            if name == "GoogleService-Info" {
+                FirebaseApp.configure()
+                _isConfigured = true
+                return true
+            }
+            return false
         }
+        FirebaseApp.configure(options: options)
         _isConfigured = true
+        return true
+    }
+
+    @Callable
+    func resolveStoreEnvironment() {
+        Task { [weak self] in
+            do {
+                let result = try await AppTransaction.shared
+                switch result {
+                case .verified(let appTx):
+                    let env = appTx.environment.rawValue
+                    DispatchQueue.main.async {
+                        self?.environment_resolved.emit(env)
+                    }
+                case .unverified(_, let error):
+                    let msg = "Unverified AppTransaction: \(error.localizedDescription)"
+                    DispatchQueue.main.async {
+                        self?.environment_failed.emit(msg)
+                    }
+                }
+            } catch {
+                let msg = error.localizedDescription
+                DispatchQueue.main.async {
+                    self?.environment_failed.emit(msg)
+                }
+            }
+        }
+    }
+
+    @Callable
+    func showManageSubscriptions() -> Bool {
+        #if os(iOS)
+        guard let windowScene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive })
+            ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
+        else {
+            return false
+        }
+        Task { @MainActor [weak self] in
+            do {
+                try await AppStore.showManageSubscriptions(in: windowScene)
+            } catch {
+                self?.manage_subscriptions_failed.emit(error.localizedDescription)
+            }
+        }
+        return true
+        #else
+        return false
+        #endif
     }
 
     @Callable
