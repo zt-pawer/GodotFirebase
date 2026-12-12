@@ -5,10 +5,16 @@
 
     <application>
         <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+        <meta-data
             android:name="org.godotengine.plugin.v2.GodotFirebaseAuth"
             android:value="org.godotengine.plugin.godotfirebase.GodotFirebaseAuth" />
         <meta-data
             android:name="org.godotengine.plugin.v2.GodotFirebaseAppCheck"
             android:value="org.godotengine.plugin.godotfirebase.GodotFirebaseAppCheck" />
+        <meta-data
+            android:name="org.godotengine.plugin.v2.GodotFirebaseCrashlytics"
+            android:value="org.godotengine.plugin.godotfirebase.GodotFirebaseCrashlytics" />
     </application>
 </manifest>

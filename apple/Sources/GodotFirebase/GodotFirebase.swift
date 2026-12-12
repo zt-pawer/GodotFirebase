@@ -5,6 +5,7 @@ private func makeTypes() -> [ExtensionInitializationLevel: [Object.Type]] {
         return try [
             GodotFirebaseAuth.self,
             GodotFirebaseAppCheck.self,
+            GodotFirebaseCrashlytics.self,
         ].prepareForRegistration()
     } catch {
         fatalError("Failed to prepare GodotFirebase registrations: \(error)")
@@ -22,12 +23,13 @@ public func godotFirebaseInitialize(level: ExtensionInitializationLevel) {
     if level == .scene {
         Engine.registerSingleton(name: StringName("GodotFirebaseAuth"), instance: GodotFirebaseAuth())
         Engine.registerSingleton(name: StringName("GodotFirebaseAppCheck"), instance: GodotFirebaseAppCheck())
+        Engine.registerSingleton(name: StringName("GodotFirebaseCrashlytics"), instance: GodotFirebaseCrashlytics())
     }
 }
 
 public func godotFirebaseDeinitialize(level: ExtensionInitializationLevel) {
     if level == .scene {
-        for name in ["GodotFirebaseAuth", "GodotFirebaseAppCheck"] {
+        for name in ["GodotFirebaseAuth", "GodotFirebaseAppCheck", "GodotFirebaseCrashlytics"] {
             if let instance = Engine.getSingleton(name: StringName(name)) {
                 Engine.unregisterSingleton(name: StringName(name))
                 instance.free()

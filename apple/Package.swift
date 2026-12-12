@@ -36,6 +36,7 @@ let package = Package(
                 runtimeDependency,
                 .product(name: "FirebaseAuth", package: "firebase-ios-sdk"),
                 .product(name: "FirebaseAppCheck", package: "firebase-ios-sdk"),
+                .product(name: "FirebaseCrashlytics", package: "firebase-ios-sdk"),
             ],
             path: "Sources/GodotFirebase",
             swiftSettings: swiftSettings,
