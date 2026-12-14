@@ -30,7 +30,7 @@ class GodotFirebaseCrashlytics: Object, @unchecked Sendable {
     func recordError(message: String) {
         guard FirebaseApp.app() != nil else { return }
         let error = NSError(
-            domain: "Robowars",
+            domain: "GodotFirebase",
             code: 0,
             userInfo: [NSLocalizedDescriptionKey: message]
         )
