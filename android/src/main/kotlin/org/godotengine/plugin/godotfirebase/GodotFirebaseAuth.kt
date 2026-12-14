@@ -194,13 +194,14 @@ class GodotFirebaseAuth(godot: Godot) : GodotPlugin(godot) {
         emitSignal("link_failed", "Apple sign-in is not available on Android")
     }
 
+    // Android sign-in has no access token, and Firebase throws on an empty one, so it goes as null.
     @UsedByGodot
     fun signInWithGoogle(idToken: String, accessToken: String) {
         if (!isFirebaseConfigured()) {
             emitSignal("sign_in_failed", "Firebase not configured")
             return
         }
-        val credential = GoogleAuthProvider.getCredential(idToken, accessToken)
+        val credential = GoogleAuthProvider.getCredential(idToken, accessToken.ifEmpty { null })
         FirebaseAuth.getInstance().signInWithCredential(credential).addOnCompleteListener { task ->
             if (task.isSuccessful) {
                 emitSignal("sign_in_success", task.result?.user?.uid ?: "")
@@ -220,7 +221,7 @@ class GodotFirebaseAuth(godot: Godot) : GodotPlugin(godot) {
             emitSignal("link_failed", "No user signed in")
             return
         }
-        val credential = GoogleAuthProvider.getCredential(idToken, accessToken)
+        val credential = GoogleAuthProvider.getCredential(idToken, accessToken.ifEmpty { null })
         Log.i(TAG, "linkWithGoogle: calling linkWithCredential")
         user.linkWithCredential(credential).addOnCompleteListener { task ->
             Log.i(TAG, "linkWithGoogle: complete success=${task.isSuccessful} error=${task.exception?.javaClass?.simpleName}")
