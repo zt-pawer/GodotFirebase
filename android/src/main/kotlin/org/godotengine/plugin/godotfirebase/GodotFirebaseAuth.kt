@@ -212,13 +212,18 @@ class GodotFirebaseAuth(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun linkWithGoogle(idToken: String, accessToken: String) {
+        // Token presence only: the values are credentials and must never reach logcat.
+        Log.i(TAG, "linkWithGoogle: idToken=${idToken.isNotEmpty()} accessToken=${accessToken.isNotEmpty()}")
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
+            Log.w(TAG, "linkWithGoogle: no current user")
             emitSignal("link_failed", "No user signed in")
             return
         }
         val credential = GoogleAuthProvider.getCredential(idToken, accessToken)
+        Log.i(TAG, "linkWithGoogle: calling linkWithCredential")
         user.linkWithCredential(credential).addOnCompleteListener { task ->
+            Log.i(TAG, "linkWithGoogle: complete success=${task.isSuccessful} error=${task.exception?.javaClass?.simpleName}")
             if (task.isSuccessful) {
                 emitSignal("link_success", task.result?.user?.uid ?: "")
             } else {
